@@ -131,7 +131,7 @@ input{padding:8px;border-radius:8px;border:1px solid #44546e;background:#101724;
 </head>
 <body>
 <div id="app">
- <h1>💼 РЫНОК — бизнес-стратегия <span class="tag">(онлайн по коду комнаты) · v3.54</span></h1>
+ <h1>💼 РЫНОК — бизнес-стратегия <span class="tag">(онлайн по коду комнаты) · v3.56</span></h1>
  <div id="topbar" style="display:none"></div>
 <div id="chatline" style="display:none" onclick="toggleChat()"></div>
 <div id="chatpanel" class="hidden">
@@ -153,6 +153,7 @@ input{padding:8px;border-radius:8px;border:1px solid #44546e;background:#101724;
       <button class="sec" onclick="copyMaxLink()">💬 Ссылка для MAX</button>
       <button class="sec" onclick="shareRoom()">📤 Поделиться</button>
       <input id="maxbot" placeholder="ник бота (id…_bot)" maxlength="64" style="max-width:220px;background:#fff;color:#000">
+      <input id="groupcode" placeholder="постоянный код (необяз.)" maxlength="5" style="max-width:150px;text-transform:uppercase;background:#fff;color:#000">
     </div>
     <div style="margin:8px 0">
       Цель: 3 предприятия (фиксировано) — длина игрового года зависит от числа игроков: 4→35 мин, 5→45, 6→55
@@ -1347,7 +1348,11 @@ function uiHost(){
   if(!hmq.some(c=>c.connected)){msg("Соединение с серверами прервалось — пробую подключиться заново (код сохранён: "+cur+")…");ensureMqtt(()=>hostTryAll());return;}
   msg("Комната уже создана — код "+cur+". НЕ создавайте новую: код изменится и прежний перестанет работать. Если нужно заново — обновите страницу.");return;}
  killMq();isHost=true;conns=[];S.players=[];
- const code=Array.from({length:5},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[rnd(32)]).join("");
+ let gc="";const gci=document.getElementById("groupcode");if(gci)gc=(gci.value||"").toUpperCase().trim();
+ if(!gc){try{gc=(localStorage.getItem("rynok_group_code")||"").toUpperCase();}catch(e){}}
+ let code;
+ if(/^[A-Z0-9]{5}$/.test(gc)){code=gc;}else{code=Array.from({length:5},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[rnd(32)]).join("");}
+ try{localStorage.setItem("rynok_group_code",code);}catch(e){}
  S.roomCode=code;seenActs.clear();
  try{localStorage.setItem("rynok_host_code",code);}catch(e){}
  document.getElementById("hostbox").classList.remove("hidden");
@@ -1356,7 +1361,7 @@ function uiHost(){
  myPid="h-"+code.toLowerCase();
  S.players=[mkPlayer(myName,myPid)];
  recolor();renderLobby();render();
- msg("Комната создана. Код: "+code+". Хосту подключаться не нужно — вы уже в комнате. Загружаю сетевую библиотеку…");
+ msg("Комната создана. Код: "+code+(/^[A-Z0-9]{5}$/.test(gc)?(" — постоянный, ссылка в группе теперь вечная."):(". Хосту подключаться не нужно — вы уже в комнате. Загружаю сетевую библиотеку…")));
  ensureMqtt(()=>hostTryAll());
 }
 function hostTryAll(){
@@ -1537,7 +1542,7 @@ function restoreHost(){
 })();
 function hostRestoreHint(){
  try{const hc=(localStorage.getItem("rynok_host_code")||"").toUpperCase();
-  if(hc&&S&&S.phase==="lobby"&&!S.roomCode){const hr=document.getElementById("hostrestore");if(hr)hr.classList.remove("hidden");msg("У вас была комната "+hc+". Если вкладка перезагрузилась — нажмите «Вернуть хост».");}}catch(e){}
+  if(hc&&S&&S.phase==="lobby"&&!S.roomCode)restoreHost();}catch(e){}
 }
 
 </script>

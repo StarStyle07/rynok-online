@@ -131,7 +131,7 @@ input{padding:8px;border-radius:8px;border:1px solid #44546e;background:#101724;
 </head>
 <body>
 <div id="app">
- <h1>💼 РЫНОК — бизнес-стратегия <span class="tag">(онлайн по коду комнаты) · v3.53</span></h1>
+ <h1>💼 РЫНОК — бизнес-стратегия <span class="tag">(онлайн по коду комнаты) · v3.54</span></h1>
  <div id="topbar" style="display:none"></div>
 <div id="chatline" style="display:none" onclick="toggleChat()"></div>
 <div id="chatpanel" class="hidden">
@@ -151,7 +151,7 @@ input{padding:8px;border-radius:8px;border:1px solid #44546e;background:#101724;
     <div style="margin:8px 0">
       <button class="sec" onclick="copyInvite()">📋 Ссылка с кодом</button>
       <button class="sec" onclick="copyMaxLink()">💬 Ссылка для MAX</button>
-      <button class="sec" onclick="shareRoom()">📤 В группу</button>
+      <button class="sec" onclick="shareRoom()">📤 Поделиться</button>
       <input id="maxbot" placeholder="ник бота (id…_bot)" maxlength="64" style="max-width:220px;background:#fff;color:#000">
     </div>
     <div style="margin:8px 0">
@@ -1472,12 +1472,12 @@ function maxBotName(){
 }
 function copyText(t){
  try{
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){msg("Ссылка скопирована: "+t);},function(){fallbackCopy(t);});return;}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){msg("Скопировано: "+t);},function(){fallbackCopy(t);});return;}
  }catch(e){}
  fallbackCopy(t);
 }
 function fallbackCopy(t){
- try{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();const ok=document.execCommand("copy");document.body.removeChild(ta);msg(ok?("Ссылка скопирована: "+t):("Скопировать не удалось — ссылка: "+t));}catch(e2){msg("Скопировать не удалось — ссылка: "+t);}
+ try{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();const ok=document.execCommand("copy");document.body.removeChild(ta);msg(ok?("Скопировано: "+t):("Скопировать не удалось — ссылка: "+t));}catch(e2){msg("Скопировать не удалось — ссылка: "+t);}
 }
 function copyInvite(){
  if(!S.roomCode){msg("Сначала создайте игру — появится код комнаты.");return;}
@@ -1497,8 +1497,11 @@ function shareText(){
 }
 function shareRoom(){
  if(!S.roomCode){msg("Сначала создайте игру — появится код комнаты.");return;}
- try{window.location.href="https://max.ru/:share?text="+encodeURIComponent(shareText());return;}catch(e){}
- msg("Отправить не удалось — скопируйте ссылку кнопкой «📋 Ссылка с кодом».");
+ const t=shareText();
+ try{
+  if(navigator.share){navigator.share({text:t}).catch(function(){copyText(t);});return;}
+ }catch(e){}
+ copyText(t);
 }
 function restoreHost(){
  let hc="";try{hc=(localStorage.getItem("rynok_host_code")||"").toUpperCase();}catch(e){}

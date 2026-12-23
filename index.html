@@ -131,7 +131,7 @@ input{padding:8px;border-radius:8px;border:1px solid #44546e;background:#101724;
 </head>
 <body>
 <div id="app">
- <h1>💼 РЫНОК — бизнес-стратегия <span class="tag">(онлайн по коду комнаты) · v3.52</span></h1>
+ <h1>💼 РЫНОК — бизнес-стратегия <span class="tag">(онлайн по коду комнаты) · v3.53</span></h1>
  <div id="topbar" style="display:none"></div>
 <div id="chatline" style="display:none" onclick="toggleChat()"></div>
 <div id="chatpanel" class="hidden">
@@ -151,6 +151,7 @@ input{padding:8px;border-radius:8px;border:1px solid #44546e;background:#101724;
     <div style="margin:8px 0">
       <button class="sec" onclick="copyInvite()">📋 Ссылка с кодом</button>
       <button class="sec" onclick="copyMaxLink()">💬 Ссылка для MAX</button>
+      <button class="sec" onclick="shareRoom()">📤 В группу</button>
       <input id="maxbot" placeholder="ник бота (id…_bot)" maxlength="64" style="max-width:220px;background:#fff;color:#000">
     </div>
     <div style="margin:8px 0">
@@ -163,6 +164,7 @@ input{padding:8px;border-radius:8px;border:1px solid #44546e;background:#101724;
   <hr style="margin:14px 0;border-color:#39465e">
   <div><input id="joincode" placeholder="КОД комнаты" maxlength="12" style="text-transform:uppercase">
   <button onclick="uiJoin()">Подключиться</button></div>
+  <div style="margin-top:6px"><button id="hostrestore" class="sec hidden" onclick="restoreHost()">♻ Вернуть хост</button></div>
   <hr style="margin:14px 0;border-color:#39465e">
   <button class="sec" onclick="uiLocal()">Играть за одним устройством (без интернета)</button>
   <p id="lobbymsg" class="smalltxt"></p>
@@ -1347,6 +1349,7 @@ function uiHost(){
  killMq();isHost=true;conns=[];S.players=[];
  const code=Array.from({length:5},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[rnd(32)]).join("");
  S.roomCode=code;seenActs.clear();
+ try{localStorage.setItem("rynok_host_code",code);}catch(e){}
  document.getElementById("hostbox").classList.remove("hidden");
  document.getElementById("code").textContent=code;
  const ms=document.getElementById("modeselect");if(ms)ms.classList.add("hidden");
@@ -1436,7 +1439,7 @@ render();fitBoard();
 setInterval(function(){if(S.phase==="play")updateClocks();},1000);
 if(S.phase==="lobby")renderLobby();
 
-// ================== ДИПЛИНК: код комнаты из ссылки (v3.51) ==================
+// ================== ДИПЛИНК: код комнаты из ссылки ===========================
 function qParam(name){
  const s=(location&&location.search)||"";
  const m=s.match(new RegExp("[?&]"+name+"=([^&#]*)"));
@@ -1487,10 +1490,36 @@ function copyMaxLink(){
  try{localStorage.setItem("rynok_maxbot",n);}catch(e){}
  copyText("https://max.ru/"+n+"?startapp="+S.roomCode);
 }
+function shareText(){
+ const nick=maxBotName();
+ const link=nick?("https://max.ru/"+nick+"?startapp="+S.roomCode):escInviteLink();
+ return "🎲 «Рынок — бизнес-стратегия»\nКод комнаты: "+S.roomCode+"\n"+link;
+}
+function shareRoom(){
+ if(!S.roomCode){msg("Сначала создайте игру — появится код комнаты.");return;}
+ try{window.location.href="https://max.ru/:share?text="+encodeURIComponent(shareText());return;}catch(e){}
+ msg("Отправить не удалось — скопируйте ссылку кнопкой «📋 Ссылка с кодом».");
+}
+function restoreHost(){
+ let hc="";try{hc=(localStorage.getItem("rynok_host_code")||"").toUpperCase();}catch(e){}
+ if(!hc||!/^[A-Z0-9]{5}$/.test(hc)){msg("Сохранённой комнаты не найдено — создайте новую.");return;}
+ killMq();isHost=true;conns=[];S.players=[];
+ S.roomCode=hc;seenActs.clear();
+ myName=document.getElementById("pname").value||"Игрок";try{localStorage.setItem("rynok_name",myName);}catch(e){}
+ myPid="h-"+hc.toLowerCase();
+ S.players=[mkPlayer(myName,myPid)];
+ const hr=document.getElementById("hostrestore");if(hr)hr.classList.add("hidden");
+ document.getElementById("hostbox").classList.remove("hidden");
+ document.getElementById("code").textContent=hc;
+ const ms=document.getElementById("modeselect");if(ms)ms.classList.add("hidden");
+ recolor();renderLobby();render();
+ msg("Хост восстановлен: комната "+hc+". Игроки, открывшие ссылку, вернутся сами.");
+ ensureMqtt(()=>hostTryAll());
+}
 (function deepLinkAuto(){
  try{
   const dc=deepLinkCode();
-  if(!dc)return;
+  if(!dc){hostRestoreHint();return;}
   const jc=document.getElementById("joincode");
   if(jc)jc.value=dc;
   let saved="";
@@ -1499,8 +1528,14 @@ function copyMaxLink(){
   if(saved&&pn)pn.value=saved;
   msg("Ссылка с кодом комнаты "+dc.toUpperCase()+": введите имя и нажмите «Подключиться».");
   if(saved)uiJoin();
+  return;
  }catch(e){}
+ hostRestoreHint();
 })();
+function hostRestoreHint(){
+ try{const hc=(localStorage.getItem("rynok_host_code")||"").toUpperCase();
+  if(hc&&S&&S.phase==="lobby"&&!S.roomCode){const hr=document.getElementById("hostrestore");if(hr)hr.classList.remove("hidden");msg("У вас была комната "+hc+". Если вкладка перезагрузилась — нажмите «Вернуть хост».");}}catch(e){}
+}
 
 </script>
 </body>

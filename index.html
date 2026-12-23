@@ -131,7 +131,7 @@ input{padding:8px;border-radius:8px;border:1px solid #44546e;background:#101724;
 </head>
 <body>
 <div id="app">
- <h1>💼 РЫНОК — бизнес-стратегия <span class="tag">(онлайн по коду комнаты) · v3.50</span></h1>
+ <h1>💼 РЫНОК — бизнес-стратегия <span class="tag">(онлайн по коду комнаты) · v3.51</span></h1>
  <div id="topbar" style="display:none"></div>
 <div id="chatline" style="display:none" onclick="toggleChat()"></div>
 <div id="chatpanel" class="hidden">
@@ -1324,6 +1324,7 @@ function beginPlay(){
 }
 function uiJoin(){
  myName=document.getElementById("pname").value||"Игрок";
+ try{localStorage.setItem("rynok_name",myName);}catch(e){}
  const raw=document.getElementById("joincode").value.trim().toLowerCase();
  if(!/^[a-z0-9]{5}$/.test(raw)){msg("Код комнаты — ровно 5 символов (латинские буквы и цифры), без пробелов. Пароля в игре нет.");return;}
  killMq();isHost=false;
@@ -1334,6 +1335,7 @@ function uiJoin(){
 }
 function uiHost(){
  myName=document.getElementById("pname").value||"Игрок";
+ try{localStorage.setItem("rynok_name",myName);}catch(e){}
  if(isHost&&(S.roomCode||hmq.length)){const cur=document.getElementById("code").textContent;
   if(!hmq.some(c=>c.connected)){msg("Соединение с серверами прервалось — пробую подключиться заново (код сохранён: "+cur+")…");ensureMqtt(()=>hostTryAll());return;}
   msg("Комната уже создана — код "+cur+". НЕ создавайте новую: код изменится и прежний перестанет работать. Если нужно заново — обновите страницу.");return;}
@@ -1412,7 +1414,8 @@ function joinAll(jcode){
  render();
 }
 function uiLocal(){
- myName=document.getElementById("pname").value||"Игрок";isHost=true;conns=[];myPid="local1";if(stTo){clearTimeout(stTo);stTo=null;}killMq();
+ myName=document.getElementById("pname").value||"Игрок";try{localStorage.setItem("rynok_name",myName);}catch(e){}
+ isHost=true;conns=[];myPid="local1";if(stTo){clearTimeout(stTo);stTo=null;}killMq();
  S.players=[mkPlayer(myName+" (вы)","local1"),mkPlayer("Игрок 2","local2")];recolor();
  document.getElementById("hostbox").classList.remove("hidden");
  document.getElementById("code").textContent="— (локально)";const ms=document.getElementById("modeselect");if(ms)ms.classList.add("hidden");
@@ -1427,6 +1430,45 @@ buildBoard();
 render();fitBoard();
 setInterval(function(){if(S.phase==="play")updateClocks();},1000);
 if(S.phase==="lobby")renderLobby();
+
+// ================== ДИПЛИНК: код комнаты из ссылки (v3.51) ==================
+function qParam(name){
+ const s=(location&&location.search)||"";
+ const m=s.match(new RegExp("[?&]"+name+"=([^&#]*)"));
+ return m?m[1]:"";
+}
+function deepLinkCode(){
+ try{
+  const cand=[qParam("startapp"),qParam("room"),qParam("r"),(location.hash||"").replace(/^#/,"")];
+  for(let k=0;k<cand.length;k++){
+   const c=(cand[k]||"").trim();
+   if(c){const m=c.match(/^([a-z0-9]{5})/i);if(m)return m[1].toLowerCase();}
+  }
+  try{
+   const wa=window.WebApp;
+   if(wa&&wa.initDataUnsafe){
+    const sp=wa.initDataUnsafe.start_param;
+    const st=(typeof sp==="string")?sp:JSON.stringify(sp||"");
+    if(st){const m=st.match(/(?:^|[^a-z0-9])([a-z0-9]{5})(?:[^a-z0-9]|$)/i);if(m)return m[1].toLowerCase();}
+   }
+  }catch(e2){}
+ }catch(e){}
+ return null;
+}
+(function deepLinkAuto(){
+ try{
+  const dc=deepLinkCode();
+  if(!dc)return;
+  const jc=document.getElementById("joincode");
+  if(jc)jc.value=dc;
+  let saved="";
+  try{saved=localStorage.getItem("rynok_name")||"";}catch(e){}
+  const pn=document.getElementById("pname");
+  if(saved&&pn)pn.value=saved;
+  msg("Ссылка с кодом комнаты "+dc.toUpperCase()+": введите имя и нажмите «Подключиться».");
+  if(saved)uiJoin();
+ }catch(e){}
+})();
 
 </script>
 </body>

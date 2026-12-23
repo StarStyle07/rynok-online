@@ -131,7 +131,7 @@ input{padding:8px;border-radius:8px;border:1px solid #44546e;background:#101724;
 </head>
 <body>
 <div id="app">
- <h1>💼 РЫНОК — бизнес-стратегия <span class="tag">(онлайн по коду комнаты) · v3.56</span></h1>
+ <h1>💼 РЫНОК — бизнес-стратегия <span class="tag">(онлайн по коду комнаты) · v3.57</span></h1>
  <div id="topbar" style="display:none"></div>
 <div id="chatline" style="display:none" onclick="toggleChat()"></div>
 <div id="chatpanel" class="hidden">
@@ -143,6 +143,7 @@ input{padding:8px;border-radius:8px;border:1px solid #44546e;background:#101724;
   <p class="smalltxt">Хост создаёт игру и получает код. Игроки из других городов открывают этот же файл и вводят код. Нужен интернет (только для соединения).</p>
   <div style="margin:10px 0"><label>Ваше имя: </label><input id="pname" maxlength="14" value="Игрок"></div>
   <div id="modeselect">
+  <div style="margin:6px 0"><input id="groupcode" placeholder="постоянный код группы (необяз.)" maxlength="5" style="text-transform:uppercase;background:#fff;color:#000;max-width:240px"></div>
   <button class="big" onclick="uiHost()">Создать игру (хост)</button>
   </div>
   <div id="hostbox" class="hidden">
@@ -153,7 +154,7 @@ input{padding:8px;border-radius:8px;border:1px solid #44546e;background:#101724;
       <button class="sec" onclick="copyMaxLink()">💬 Ссылка для MAX</button>
       <button class="sec" onclick="shareRoom()">📤 Поделиться</button>
       <input id="maxbot" placeholder="ник бота (id…_bot)" maxlength="64" style="max-width:220px;background:#fff;color:#000">
-      <input id="groupcode" placeholder="постоянный код (необяз.)" maxlength="5" style="max-width:150px;text-transform:uppercase;background:#fff;color:#000">
+      <button class="sec" onclick="applyGroupCode()">🔒 Постоянный код</button>
     </div>
     <div style="margin:8px 0">
       Цель: 3 предприятия (фиксировано) — длина игрового года зависит от числа игроков: 4→35 мин, 5→45, 6→55
@@ -1507,6 +1508,21 @@ function shareRoom(){
   if(navigator.share){navigator.share({text:t}).catch(function(){copyText(t);});return;}
  }catch(e){}
  copyText(t);
+}
+function applyGroupCode(){
+ let gc="";const gci=document.getElementById("groupcode");if(gci)gc=(gci.value||"").toUpperCase().trim();
+ if(!/^[A-Z0-9]{5}$/.test(gc)){msg("Постоянный код — ровно 5 символов латиницей и цифрами.");return;}
+ if(S.roomCode===gc){msg("Этот код уже применён.");return;}
+ killMq();isHost=true;conns=[];S.players=[];
+ S.roomCode=gc;seenActs.clear();
+ myName=document.getElementById("pname").value||"Игрок";try{localStorage.setItem("rynok_name",myName);}catch(e){}
+ myPid="h-"+gc.toLowerCase();
+ S.players=[mkPlayer(myName,myPid)];
+ try{localStorage.setItem("rynok_group_code",gc);localStorage.setItem("rynok_host_code",gc);}catch(e){}
+ document.getElementById("code").textContent=gc;
+ recolor();renderLobby();render();
+ msg("Код комнаты теперь постоянный: "+gc+". Обновите ссылку в группе — она закрепится навсегда.");
+ ensureMqtt(()=>hostTryAll());
 }
 function restoreHost(){
  let hc="";try{hc=(localStorage.getItem("rynok_host_code")||"").toUpperCase();}catch(e){}

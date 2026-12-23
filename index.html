@@ -131,7 +131,7 @@ input{padding:8px;border-radius:8px;border:1px solid #44546e;background:#101724;
 </head>
 <body>
 <div id="app">
- <h1>💼 РЫНОК — бизнес-стратегия <span class="tag">(онлайн по коду комнаты) · v3.51</span></h1>
+ <h1>💼 РЫНОК — бизнес-стратегия <span class="tag">(онлайн по коду комнаты) · v3.52</span></h1>
  <div id="topbar" style="display:none"></div>
 <div id="chatline" style="display:none" onclick="toggleChat()"></div>
 <div id="chatpanel" class="hidden">
@@ -148,6 +148,11 @@ input{padding:8px;border-radius:8px;border:1px solid #44546e;background:#101724;
   <div id="hostbox" class="hidden">
     <p>Код комнаты: <span id="code">…</span></p>
     <p class="smalltxt">Попросите друзей открыть этот же файл и ввести код. Можно добавить ботов.</p>
+    <div style="margin:8px 0">
+      <button class="sec" onclick="copyInvite()">📋 Ссылка с кодом</button>
+      <button class="sec" onclick="copyMaxLink()">💬 Ссылка для MAX</button>
+      <input id="maxbot" placeholder="ник бота (id…_bot)" maxlength="64" style="max-width:220px;background:#fff;color:#000">
+    </div>
     <div style="margin:8px 0">
       Цель: 3 предприятия (фиксировано) — длина игрового года зависит от числа игроков: 4→35 мин, 5→45, 6→55
       <button class="sec" onclick="uiAddBot()">+ Бот</button>
@@ -1454,6 +1459,33 @@ function deepLinkCode(){
   }catch(e2){}
  }catch(e){}
  return null;
+}
+function escInviteLink(){return (location.origin+location.pathname)+"#"+(S.roomCode||"");}
+function maxBotName(){
+ let n="";
+ try{n=(localStorage.getItem("rynok_maxbot")||"").trim();}catch(e){}
+ if(!n){const el=document.getElementById("maxbot");if(el)n=(el.value||"").trim();}
+ return n;
+}
+function copyText(t){
+ try{
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){msg("Ссылка скопирована: "+t);},function(){fallbackCopy(t);});return;}
+ }catch(e){}
+ fallbackCopy(t);
+}
+function fallbackCopy(t){
+ try{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();const ok=document.execCommand("copy");document.body.removeChild(ta);msg(ok?("Ссылка скопирована: "+t):("Скопировать не удалось — ссылка: "+t));}catch(e2){msg("Скопировать не удалось — ссылка: "+t);}
+}
+function copyInvite(){
+ if(!S.roomCode){msg("Сначала создайте игру — появится код комнаты.");return;}
+ copyText(escInviteLink());
+}
+function copyMaxLink(){
+ if(!S.roomCode){msg("Сначала создайте игру — появится код комнаты.");return;}
+ const n=maxBotName();
+ if(!n){msg("Впишите ник бота в поле рядом (вида id…_bot) — он сохранится на этом устройстве.");return;}
+ try{localStorage.setItem("rynok_maxbot",n);}catch(e){}
+ copyText("https://max.ru/"+n+"?startapp="+S.roomCode);
 }
 (function deepLinkAuto(){
  try{
